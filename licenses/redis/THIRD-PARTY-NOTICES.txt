@@ -1,0 +1,30 @@
+Third-party software in this folder
+===================================
+
+Rumi for Windows includes the programs below, unchanged, so that Rumi can run
+without anything else installed. Each one keeps its own licence; the full
+texts are in this folder.
+
+Redis 7.2.16 (redis-server.exe, redis-cli.exe)
+  Copyright (c) 2006-2020, Salvatore Sanfilippo and the Redis contributors.
+  Licence: BSD 3-Clause. See COPYING-redis.txt.
+  Source: https://github.com/redis/redis/tree/7.2.16
+  Windows build: https://github.com/redis-windows/redis-windows/releases/tag/7.2.16
+
+MSYS2 runtime (msys-2.0.dll)
+  A fork of the Cygwin runtime, which Redis for Windows is built against.
+  Licence: GNU LGPL version 3 or later. See LICENSE-msys2-runtime.txt,
+  LGPL-3.0.txt and GPL-3.0.txt.
+  Source: https://github.com/msys2/msys2-runtime
+  You may replace this DLL with your own build of the MSYS2 runtime.
+
+OpenSSL 3 (msys-crypto-3.dll, msys-ssl-3.dll)
+  Copyright (c) The OpenSSL Project Authors.
+  Licence: Apache License 2.0. See LICENSE-openssl.txt.
+  Source: https://github.com/openssl/openssl
+
+GCC runtime libraries (msys-gcc_s-seh-1.dll, msys-stdc++-6.dll)
+  Copyright (c) Free Software Foundation, Inc.
+  Licence: GNU GPL version 3 with the GCC Runtime Library Exception 3.1.
+  See GPL-3.0.txt and GCC-RUNTIME-EXCEPTION-3.1.txt.
+  Source: https://gcc.gnu.org/

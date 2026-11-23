@@ -8,6 +8,9 @@
  *   vendor/redis/  Redis for Windows, msys2 build. Pinned to 7.2, the last
  *                  Redis line under the BSD licence (7.4+ is RSAL/SSPL/AGPL).
  *
+ * The Redis zip has no licence files, so the notices for Redis and its DLLs
+ * live in licenses/redis/ and are copied in next to redis-server.exe.
+ *
  * Every download is checked against a pinned SHA-256. To update a version,
  * change it here together with its hash (Node publishes SHASUMS256.txt).
  *
@@ -21,6 +24,7 @@ const path = require('path');
 const { execFileSync } = require('child_process');
 
 const VENDOR = path.resolve(__dirname, '..', 'vendor');
+const LICENSES = path.resolve(__dirname, '..', 'licenses');
 
 const DOWNLOADS = {
   node: {
@@ -35,6 +39,9 @@ const DOWNLOADS = {
     folder: 'Redis-7.2.16-Windows-x64-msys2',
     files: ['redis-server.exe', 'redis-cli.exe', 'msys-2.0.dll', 'msys-crypto-3.dll',
       'msys-gcc_s-seh-1.dll', 'msys-ssl-3.dll', 'msys-stdc++-6.dll', 'README.md'],
+    // From licenses/redis/: BSD for Redis, plus the DLLs' own licences.
+    notices: ['THIRD-PARTY-NOTICES.txt', 'COPYING-redis.txt', 'LICENSE-msys2-runtime.txt',
+      'LGPL-3.0.txt', 'GPL-3.0.txt', 'GCC-RUNTIME-EXCEPTION-3.1.txt', 'LICENSE-openssl.txt'],
   },
 };
 
@@ -50,9 +57,17 @@ function unzip(zip, dest) {
   else execFileSync('unzip', ['-q', zip, '-d', dest]);
 }
 
+/** Copy a runtime's licence notices (licenses/<name>/) into its vendor folder. */
+function copyNotices(name, spec, target) {
+  for (const file of spec.notices || []) {
+    fs.copyFileSync(path.join(LICENSES, name, file), path.join(target, file));
+  }
+}
+
 async function fetchOne(name, spec) {
   const target = path.join(VENDOR, name);
   if (spec.files.every((f) => fs.existsSync(path.join(target, f)))) {
+    copyNotices(name, spec, target);
     console.log(`fetch-vendor: ${name} already present`);
     return;
   }
@@ -69,6 +84,7 @@ async function fetchOne(name, spec) {
     fs.rmSync(target, { recursive: true, force: true });
     fs.mkdirSync(target, { recursive: true });
     for (const file of spec.files) fs.copyFileSync(path.join(work, spec.folder, file), path.join(target, file));
+    copyNotices(name, spec, target);
   } finally {
     fs.rmSync(work, { recursive: true, force: true });
   }
@@ -86,4 +102,4 @@ if (require.main === module) {
   });
 }
 
-module.exports = { DOWNLOADS };
+module.exports = { DOWNLOADS, LICENSES, copyNotices };

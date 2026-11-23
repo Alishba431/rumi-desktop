@@ -22,6 +22,11 @@ on the setup wizard, and after **Launch** the same window shows the console.
 | Redis 7.2 for Windows (BSD licence) | `resources/vendor/redis/` |
 | The built-in Postgres | inside `resources/rumi/node_modules` |
 
+Redis's download comes without licence files, so its BSD licence and the
+licences of the DLLs it needs (MSYS2 runtime, OpenSSL, GCC runtime) are kept
+in `licenses/redis/`. `scripts/fetch-vendor.js` copies them next to
+`redis-server.exe`, with a `THIRD-PARTY-NOTICES.txt` that lists each part.
+
 Everything the person saves is kept in `%APPDATA%\Rumi`, so app updates never
 touch it:
 
