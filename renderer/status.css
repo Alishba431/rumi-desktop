@@ -1,0 +1,97 @@
+/* The same palette as the setup wizard (pinokio/onboarding/public/styles.css). */
+:root {
+  color-scheme: light;
+  --navy: #001f3f;
+  --accent: #f5b042;
+  --danger: #ef5350;
+  --surface: #fbfaf8;
+  --text: #1a1d23;
+  --text-soft: #5b646f;
+  --line: #e2ded7;
+  --sans: "Segoe UI", Inter, Roboto, "Helvetica Neue", Arial, sans-serif;
+  --serif: "Palatino Linotype", Palatino, Georgia, serif;
+}
+
+* { box-sizing: border-box; }
+
+html, body { height: 100%; margin: 0; }
+
+body {
+  background: var(--surface);
+  color: var(--text);
+  font-family: var(--sans);
+  display: grid;
+  place-items: center;
+  padding: 16px;
+}
+
+.status { max-width: 30rem; text-align: center; }
+
+/* The dots-and-smile mark, drawn rather than shipped as an image. */
+.mark {
+  position: relative;
+  width: 72px;
+  height: 72px;
+  margin: 0 auto 1.5rem;
+  border-radius: 50%;
+  background: var(--navy);
+}
+.mark span {
+  position: absolute;
+  top: 26px;
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: #fff;
+}
+.mark span:first-child { left: 22px; }
+.mark span:nth-child(2) { right: 22px; }
+.mark i {
+  position: absolute;
+  left: 22px;
+  top: 34px;
+  width: 28px;
+  height: 14px;
+  border: 3px solid var(--accent);
+  border-top: 0;
+  border-radius: 0 0 28px 28px;
+}
+
+h1 {
+  font-family: var(--serif);
+  font-weight: 400;
+  font-size: 2rem;
+  margin: 0 0 0.5rem;
+}
+
+p { color: var(--text-soft); line-height: 1.5; margin: 0 0 1.5rem; }
+
+.is-error h1 { color: var(--danger); }
+
+.spinner {
+  width: 28px;
+  height: 28px;
+  margin: 0 auto;
+  border: 3px solid var(--line);
+  border-top-color: var(--navy);
+  border-radius: 50%;
+  animation: spin 0.9s linear infinite;
+}
+
+@keyframes spin { to { transform: rotate(360deg); } }
+
+@media (prefers-reduced-motion: reduce) { .spinner { animation-duration: 3s; } }
+
+.actions { display: flex; gap: 0.75rem; justify-content: center; flex-wrap: wrap; }
+
+.btn {
+  font: inherit;
+  padding: 0.6rem 1.2rem;
+  border-radius: 999px;
+  border: 1px solid var(--line);
+  background: #fff;
+  color: var(--text);
+  cursor: pointer;
+}
+.btn--act { background: var(--accent); border-color: var(--accent); font-weight: 600; }
+.btn:focus-visible { outline: 2px solid var(--navy); outline-offset: 2px; }

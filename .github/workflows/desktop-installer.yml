@@ -1,0 +1,109 @@
+# Rumi for Windows — builds Rumi-Setup-<version>.exe.
+#
+# This repo holds only the desktop app. Rumi itself comes from the public
+# rumi-platform repo: the job checks that out first, then puts this repo at
+# desktop/ inside it, which is where scripts/stage.js expects to sit.
+#
+# One installer with everything inside: the setup wizard and console in an app
+# window, a portable Node, Redis for Windows and the built-in Postgres. Built on
+# Windows because sharp, canvas, Postgres and ffmpeg install per-platform
+# binaries; node_modules from Linux would not run.
+#
+# Runs on PRs, on `desktop-v*` tags, and by hand (where you can pick the
+# rumi-platform ref). The installer is uploaded as a workflow artifact. It is
+# unsigned, so Windows SmartScreen will warn on install.
+
+name: Windows installer
+
+on:
+  pull_request:
+  push:
+    tags:
+      - 'desktop-v*'
+  workflow_dispatch:
+    inputs:
+      rumi_ref:
+        description: 'rumi-platform branch, tag or commit to bundle'
+        required: false
+        default: 'main'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: desktop-installer-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  RUMI_REPO: Orenda-Project/rumi-platform
+  RUMI_REF: ${{ inputs.rumi_ref || 'main' }}
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22.23.5'
+          cache: npm
+      - run: npm ci --no-audit --no-fund
+      - run: npm test
+
+  installer:
+    needs: test
+    runs-on: windows-latest
+    timeout-minutes: 60
+    steps:
+      - name: Check out Rumi (public)
+        uses: actions/checkout@v4
+        with:
+          repository: ${{ env.RUMI_REPO }}
+          ref: ${{ env.RUMI_REF }}
+
+      - name: Check out the desktop app into desktop/
+        uses: actions/checkout@v4
+        with:
+          path: desktop
+
+      - name: Record which Rumi is bundled
+        shell: bash
+        run: echo "Bundling $RUMI_REPO@$RUMI_REF ($(git rev-parse --short HEAD))" >> "$GITHUB_STEP_SUMMARY"
+
+      # The same Node the installer bundles (scripts/fetch-vendor.js), so
+      # native modules are installed for the runtime that will load them.
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22.23.5'
+          cache: npm
+          cache-dependency-path: |
+            package-lock.json
+            bot/package-lock.json
+            pinokio/package-lock.json
+            desktop/package-lock.json
+
+      - name: Install Rumi (production dependencies, Windows binaries)
+        shell: bash
+        run: |
+          npm ci --omit=dev --no-audit --no-fund
+          (cd bot && npm ci --omit=dev --no-audit --no-fund)
+          (cd pinokio && npm ci --omit=dev --no-audit --no-fund)
+
+      - name: Install the desktop app's build tools
+        working-directory: desktop
+        run: npm ci --no-audit --no-fund
+
+      - name: Build the installer
+        working-directory: desktop
+        run: npm run dist:win
+
+      - name: Smoke test the packaged app
+        working-directory: desktop
+        run: node scripts/smoke.js dist/win-unpacked
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Rumi-Setup-windows-x64
+          path: desktop/dist/Rumi-Setup-*.exe
+          if-no-files-found: error
+          retention-days: 14

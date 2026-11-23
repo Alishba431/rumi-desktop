@@ -1,0 +1,98 @@
+{
+  "name": "rumi-desktop",
+  "productName": "Rumi",
+  "version": "2.11.5",
+  "description": "Rumi for Windows: the setup wizard and console in one app, with Node, Redis and the database built in.",
+  "private": true,
+  "license": "Apache-2.0",
+  "author": "Rumi contributors",
+  "main": "main.js",
+  "scripts": {
+    "start": "electron .",
+    "fetch-vendor": "node scripts/fetch-vendor.js",
+    "stage": "node scripts/stage.js",
+    "dist:win": "node scripts/fetch-vendor.js && node scripts/stage.js && electron-builder --win --x64 --publish never",
+    "dist:dir": "node scripts/stage.js && electron-builder --dir --publish never",
+    "test": "jest"
+  },
+  "devDependencies": {
+    "electron": "45.3.3",
+    "electron-builder": "26.18.0",
+    "jest": "^29.7.0"
+  },
+  "build": {
+    "appId": "io.github.orenda-project.rumi",
+    "productName": "Rumi",
+    "directories": {
+      "output": "dist",
+      "buildResources": "build"
+    },
+    "files": [
+      "main.js",
+      "preload.js",
+      "lib/**",
+      "renderer/**",
+      "build/icon.png",
+      "package.json"
+    ],
+    "extraResources": [
+      {
+        "from": "build/rumi",
+        "to": "rumi",
+        "filter": [
+          "**/*",
+          "**/node_modules/**/*",
+          "**/.bin/**"
+        ]
+      },
+      {
+        "from": "build/rumi/node_modules",
+        "to": "rumi/node_modules",
+        "filter": [
+          "**/*"
+        ]
+      },
+      {
+        "from": "vendor",
+        "to": "vendor",
+        "filter": [
+          "**/*"
+        ]
+      }
+    ],
+    "win": {
+      "target": [
+        {
+          "target": "nsis",
+          "arch": [
+            "x64"
+          ]
+        }
+      ],
+      "icon": "build/icon.png"
+    },
+    "nsis": {
+      "oneClick": false,
+      "perMachine": false,
+      "allowElevation": false,
+      "allowToChangeInstallationDirectory": false,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "shortcutName": "Rumi",
+      "runAfterFinish": true,
+      "deleteAppDataOnUninstall": false,
+      "artifactName": "Rumi-Setup-${version}.exe"
+    },
+    "linux": {
+      "target": [
+        "dir"
+      ],
+      "icon": "build/icon.png"
+    }
+  },
+  "jest": {
+    "roots": [
+      "<rootDir>/tests"
+    ]
+  }
+}

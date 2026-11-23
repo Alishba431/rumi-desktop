@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self'; script-src 'self'; img-src 'self'">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Rumi</title>
+<link rel="stylesheet" href="status.css">
+</head>
+<body>
+<main class="status">
+  <div class="mark" aria-hidden="true"><span></span><span></span><i></i></div>
+  <h1 id="title">Starting…</h1>
+  <p id="detail"></p>
+  <div class="spinner" id="spinner" aria-hidden="true"></div>
+  <div class="actions" id="actions" hidden>
+    <button type="button" class="btn btn--act" id="restart">Restart Rumi</button>
+    <button type="button" class="btn" id="logs">Open logs folder</button>
+  </div>
+</main>
+<script src="status.js"></script>
+</body>
+</html>
