@@ -1,19 +1,21 @@
-# Rumi for Windows — builds Rumi-Setup-<version>.exe.
+# Rumi desktop installers -- Rumi-Setup-<version>.exe (Windows) and
+# Rumi-<version>-x86_64.AppImage + rumi-desktop_<version>_amd64.deb (Ubuntu).
 #
 # This repo holds only the desktop app. Rumi itself comes from the public
-# rumi-platform repo: the job checks that out first, then puts this repo at
+# rumi-platform repo: each job checks that out first, then puts this repo at
 # desktop/ inside it, which is where scripts/stage.js expects to sit.
 #
 # One installer with everything inside: the setup wizard and console in an app
-# window, a portable Node, Redis for Windows and the built-in Postgres. Built on
-# Windows because sharp, canvas, Postgres and ffmpeg install per-platform
-# binaries; node_modules from Linux would not run.
+# window, a portable Node, Redis 7.2 and the built-in Postgres. Each is built on
+# its own OS because sharp, canvas, Postgres and ffmpeg install per-platform
+# binaries. Linux builds on Ubuntu 22.04 so the bundled Redis (compiled there)
+# runs on 22.04 and newer.
 #
 # Runs on PRs, on `desktop-v*` tags, and by hand (where you can pick the
-# rumi-platform ref). The installer is uploaded as a workflow artifact. It is
-# unsigned, so Windows SmartScreen will warn on install.
+# rumi-platform ref and which platforms to build). Installers are uploaded as
+# workflow artifacts. They are unsigned, so Windows SmartScreen will warn.
 
-name: Windows installer
+name: Desktop installers
 
 on:
   pull_request:
@@ -26,6 +28,12 @@ on:
         description: 'rumi-platform branch, tag or commit to bundle'
         required: false
         default: 'main'
+      platforms:
+        description: 'Which installers to build'
+        required: false
+        default: 'both'
+        type: choice
+        options: [both, windows, linux]
 
 permissions:
   contents: read
@@ -65,7 +73,12 @@ jobs:
 
   installer:
     needs: test
-    runs-on: windows-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        target: ${{ fromJSON(inputs.platforms == 'windows' && '["windows"]' || inputs.platforms == 'linux' && '["linux"]' || '["windows","linux"]') }}
+    name: installer (${{ matrix.target }})
+    runs-on: ${{ matrix.target == 'windows' && 'windows-latest' || 'ubuntu-22.04' }}
     timeout-minutes: 60
     steps:
       - name: Check out Rumi (public)
@@ -81,7 +94,7 @@ jobs:
 
       - name: Record which Rumi is bundled
         shell: bash
-        run: echo "Bundling $RUMI_REPO@$RUMI_REF ($(git rev-parse --short HEAD))" >> "$GITHUB_STEP_SUMMARY"
+        run: echo "${{ matrix.target }} bundles $RUMI_REPO@$RUMI_REF ($(git rev-parse --short HEAD))" >> "$GITHUB_STEP_SUMMARY"
 
       # The same Node the installer bundles (scripts/fetch-vendor.js), so
       # native modules are installed for the runtime that will load them.
@@ -95,7 +108,7 @@ jobs:
             pinokio/package-lock.json
             desktop/package-lock.json
 
-      - name: Install Rumi (production dependencies, Windows binaries)
+      - name: Install Rumi (production dependencies, this platform's binaries)
         shell: bash
         run: |
           npm ci --omit=dev --no-audit --no-fund
@@ -108,15 +121,18 @@ jobs:
 
       - name: Build the installer
         working-directory: desktop
-        run: npm run dist:win
+        run: npm run dist:${{ matrix.target == 'windows' && 'win' || 'linux' }}
 
       - name: Smoke test the packaged app
         working-directory: desktop
-        run: node scripts/smoke.js dist/win-unpacked
+        run: node scripts/smoke.js dist/${{ matrix.target == 'windows' && 'win' || 'linux' }}-unpacked
 
       - uses: actions/upload-artifact@v4
         with:
-          name: Rumi-Setup-windows-x64
-          path: desktop/dist/Rumi-Setup-*.exe
+          name: ${{ matrix.target == 'windows' && 'Rumi-Setup-windows-x64' || 'Rumi-linux-x64' }}
+          path: |
+            desktop/dist/Rumi-Setup-*.exe
+            desktop/dist/*.AppImage
+            desktop/dist/*.deb
           if-no-files-found: error
           retention-days: 14

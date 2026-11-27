@@ -2,7 +2,7 @@
   "name": "rumi-desktop",
   "productName": "Rumi",
   "version": "2.11.5",
-  "description": "Rumi for Windows: the setup wizard and console in one app, with Node, Redis and the database built in.",
+  "description": "Rumi for Windows and Ubuntu: the setup wizard and console in one app, with Node, Redis and the database built in.",
   "private": true,
   "license": "Apache-2.0",
   "author": "Rumi contributors",
@@ -13,7 +13,8 @@
     "stage": "node scripts/stage.js",
     "dist:win": "node scripts/fetch-vendor.js && node scripts/stage.js && electron-builder --win --x64 --publish never",
     "dist:dir": "node scripts/stage.js && electron-builder --dir --publish never",
-    "test": "jest"
+    "test": "jest",
+    "dist:linux": "node scripts/fetch-vendor.js && node scripts/stage.js && electron-builder --linux --x64 --publish never"
   },
   "devDependencies": {
     "electron": "45.3.3",
@@ -85,14 +86,31 @@
     },
     "linux": {
       "target": [
-        "dir"
+        {
+          "target": "AppImage",
+          "arch": [
+            "x64"
+          ]
+        },
+        {
+          "target": "deb",
+          "arch": [
+            "x64"
+          ]
+        }
       ],
-      "icon": "build/icon.png"
+      "icon": "build/icon.png",
+      "category": "Education",
+      "synopsis": "Rumi, the AI teaching companion, on your own computer",
+      "maintainer": "Rumi contributors",
+      "artifactName": "Rumi-${version}-${arch}.${ext}",
+      "syncDesktopName": true
     }
   },
   "jest": {
     "roots": [
       "<rootDir>/tests"
     ]
-  }
+  },
+  "desktopName": "rumi-desktop.desktop"
 }

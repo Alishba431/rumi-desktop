@@ -1,0 +1,23 @@
+Third-party software in this folder
+===================================
+
+Rumi for Linux includes Redis so that Rumi can run without anything else
+installed. It is built unchanged from the Redis 7.2.16 source release, and
+the libraries Redis bundles are compiled into it. Each part keeps its own
+licence; the full texts are in this folder.
+
+Redis 7.2.16 (redis-server, redis-cli)
+  Copyright (c) 2006-2020, Salvatore Sanfilippo and the Redis contributors.
+  Licence: BSD 3-Clause. See COPYING-redis.txt.
+  Source: https://download.redis.io/releases/redis-7.2.16.tar.gz
+
+Built into redis-server and redis-cli:
+
+  jemalloc         BSD 2-Clause          LICENSE-jemalloc.txt
+  hiredis          BSD 3-Clause          LICENSE-hiredis.txt
+  Lua 5.1          MIT                   LICENSE-lua.txt
+  linenoise        BSD 2-Clause          LICENSE-linenoise.txt
+  hdr_histogram    CC0 1.0 / BSD 2-Clause LICENSE-hdr_histogram.txt, COPYING-hdr_histogram.txt
+  fpconv           Boost Software 1.0    LICENSE-fpconv.txt
+
+Their sources are in the deps/ folder of the Redis source release above.
