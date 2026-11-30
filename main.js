@@ -24,6 +24,7 @@ const { layout } = require('./lib/layout');
 const { childEnv } = require('./lib/child-env');
 const envMirror = require('./lib/env-mirror');
 const { pinDataDirs } = require('./lib/pin-data');
+const { prepareWritableRoot } = require('./lib/writable-root');
 const { stopTree } = require('./lib/shutdown');
 const processes = require('./lib/processes');
 const { wizardUrl, redisSettled, LineSplitter } = require('./lib/ready-lines');
@@ -286,21 +287,33 @@ if (!app.requestSingleInstanceLock()) {
       userData: app.getPath('userData'),
       platform: process.platform,
     });
-    for (const dir of [L.data.root, L.data.logs, L.data.db, L.data.channelState]) fs.mkdirSync(dir, { recursive: true });
-
-    envMirror.restore({ installEnv: L.installEnv, savedEnv: L.data.env });
-    if (L.ownsData) pinDataDirs(L);
-    envMirror.save({ installEnv: L.installEnv, savedEnv: L.data.env });
-    fs.watchFile(L.installEnv, { interval: 1500 }, () => envMirror.save({ installEnv: L.installEnv, savedEnv: L.data.env }));
-
     ipcMain.on('desktop:open-logs', () => shell.openPath(L.data.logs));
     ipcMain.on('desktop:restart', () => restartRumi());
 
+    // The window comes first, so anything that fails below is shown in it
+    // rather than leaving the person with no window at all.
     buildMenu();
     createWindow();
     showStatus('Starting…');
 
     try {
+      for (const dir of [L.data.root, L.data.logs, L.data.db, L.data.channelState]) fs.mkdirSync(dir, { recursive: true });
+
+      if (L.copyRumi) {
+        // Read-only install (Linux): run Rumi from a writable copy. Redone only
+        // when the shipped Rumi changes, i.e. after an update.
+        const shipped = fs.statSync(path.join(L.shippedRoot, 'package.json'));
+        const stamp = `${app.getVersion()}:${shipped.mtimeMs}`;
+        if (prepareWritableRoot({ source: L.shippedRoot, target: L.rumiRoot, stamp })) {
+          console.log(`rumi-desktop: Rumi copied to ${L.rumiRoot}`);
+        }
+      }
+
+      envMirror.restore({ installEnv: L.installEnv, savedEnv: L.data.env });
+      if (L.ownsData) pinDataDirs(L);
+      envMirror.save({ installEnv: L.installEnv, savedEnv: L.data.env });
+      fs.watchFile(L.installEnv, { interval: 1500 }, () => envMirror.save({ installEnv: L.installEnv, savedEnv: L.data.env }));
+
       await startRedis();
       if (fs.existsSync(L.data.setupDone)) await startRumiAndShowConsole();
       else await startWizard();

@@ -62,6 +62,13 @@ The **Rumi** menu has *Restart Rumi*, *Open logs folder* and *Open data folder*.
 
 `main.js` does the following:
 
+- on Linux, makes a writable copy of Rumi in `~/.config/Rumi/app`
+  (`lib/writable-root.js`). Rumi writes its `.env` and some state into its own
+  folder, but a `.deb` installs to `/opt` (owned by root) and an AppImage runs
+  from a read-only image. Only Rumi's own code is copied (about 30 MB); its
+  `node_modules` folders are links back to the installed ones. The copy is
+  made again only after an update. Windows installs per user, so it runs
+  Rumi from the install folder;
 - puts the saved `.env` back in place;
 - writes the data folders into `.env`;
 - starts Redis (`pinokio/scripts/local-redis.js`). If a Redis is already

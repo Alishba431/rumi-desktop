@@ -35,3 +35,29 @@ describe('layout', () => {
     expect(l.installEnv).toBe(path.join('/r', 'rumi', '.env'));
   });
 });
+
+describe('layout: where Rumi runs from', () => {
+  const userData = path.join('/u', 'Rumi');
+
+  test('Windows installed: straight from the install folder (it is the person\'s own)', () => {
+    const l = layout({ isPackaged: true, resourcesPath: '/r', appDir: '/r/app.asar', userData, platform: 'win32', exists: () => true });
+    expect(l.copyRumi).toBe(false);
+    expect(l.rumiRoot).toBe(path.join('/r', 'rumi'));
+  });
+
+  test('Linux installed: from a writable copy in the user folder, made from the shipped one', () => {
+    const l = layout({ isPackaged: true, resourcesPath: '/opt/Rumi/resources', appDir: '/x', userData, platform: 'linux', exists: () => true });
+    expect(l.copyRumi).toBe(true);
+    expect(l.shippedRoot).toBe(path.join('/opt/Rumi/resources', 'rumi'));
+    expect(l.rumiRoot).toBe(path.join(userData, 'app'));
+    expect(l.installEnv).toBe(path.join(userData, 'app', '.env'));
+    // The runtimes are only run, never written, so they stay where they were installed.
+    expect(l.node).toBe(path.join('/opt/Rumi/resources', 'vendor', 'node', 'node'));
+  });
+
+  test('development: never copied', () => {
+    const l = layout({ isPackaged: false, resourcesPath: '/x', appDir: '/repo/desktop', userData, platform: 'linux', exists: () => false });
+    expect(l.copyRumi).toBe(false);
+    expect(l.rumiRoot).toBe(path.resolve('/repo'));
+  });
+});
