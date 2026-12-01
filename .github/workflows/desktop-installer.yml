@@ -24,6 +24,10 @@ on:
       - 'desktop-v*'
   workflow_dispatch:
     inputs:
+      rumi_repo:
+        description: 'rumi-platform repo to bundle (a fork, to test a PR before it merges)'
+        required: false
+        default: 'Orenda-Project/rumi-platform'
       rumi_ref:
         description: 'rumi-platform branch, tag or commit to bundle'
         required: false
@@ -43,7 +47,7 @@ concurrency:
   cancel-in-progress: true
 
 env:
-  RUMI_REPO: Orenda-Project/rumi-platform
+  RUMI_REPO: ${{ inputs.rumi_repo || 'Orenda-Project/rumi-platform' }}
   RUMI_REF: ${{ inputs.rumi_ref || 'main' }}
 
 jobs:
