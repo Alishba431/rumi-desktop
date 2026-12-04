@@ -1,7 +1,7 @@
 {
   "name": "rumi-desktop",
   "productName": "Rumi",
-  "version": "2.11.5",
+  "version": "2.11.6",
   "description": "Rumi for Windows and Ubuntu: the setup wizard and console in one app, with Node, Redis and the database built in.",
   "private": true,
   "license": "Apache-2.0",
