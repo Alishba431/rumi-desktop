@@ -131,12 +131,25 @@ jobs:
         working-directory: desktop
         run: node scripts/smoke.js dist/${{ matrix.target == 'windows' && 'win' || 'linux' }}-unpacked
 
-      - uses: actions/upload-artifact@v4
+      # One artifact per file, so each installer can be downloaded on its own.
+      - if: matrix.target == 'windows'
+        uses: actions/upload-artifact@v4
         with:
-          name: ${{ matrix.target == 'windows' && 'Rumi-Setup-windows-x64' || 'Rumi-linux-x64' }}
-          path: |
-            desktop/dist/Rumi-Setup-*.exe
-            desktop/dist/*.AppImage
-            desktop/dist/*.deb
+          name: Rumi-Setup-windows-x64
+          path: desktop/dist/Rumi-Setup-*.exe
+          if-no-files-found: error
+          retention-days: 14
+      - if: matrix.target == 'linux'
+        uses: actions/upload-artifact@v4
+        with:
+          name: Rumi-linux-x64-deb
+          path: desktop/dist/*.deb
+          if-no-files-found: error
+          retention-days: 14
+      - if: matrix.target == 'linux'
+        uses: actions/upload-artifact@v4
+        with:
+          name: Rumi-linux-x64-AppImage
+          path: desktop/dist/*.AppImage
           if-no-files-found: error
           retention-days: 14

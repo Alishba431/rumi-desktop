@@ -116,7 +116,7 @@ the Windows installer on Windows and the Ubuntu packages on Ubuntu 22.04.
 It runs on PRs, on `desktop-v*` tags, and by hand from the Actions tab, where
 you can choose the rumi-platform branch, tag or commit to bundle (default
 `main`) and which platforms to build. Download `Rumi-Setup-windows-x64` or
-`Rumi-linux-x64` from the run's artifacts.
+`Rumi-linux-x64-AppImage` from the run's artifacts.
 
 ### On your own machine
 
