@@ -45,6 +45,15 @@ describe('childEnv', () => {
     expect(env.RUMI_DESKTOP).toBe('1');
   });
 
+  test('installed app: production, because the installer leaves out dev-only packages such as pino-pretty', () => {
+    expect(childEnv({ PATH: '', NODE_ENV: 'development' }, l).NODE_ENV).toBe('production');
+  });
+
+  test("development: NODE_ENV is left as the checkout's own", () => {
+    expect(childEnv({ PATH: '' }, { ...l, ownsData: false }).NODE_ENV).toBeUndefined();
+    expect(childEnv({ PATH: '', NODE_ENV: 'development' }, { ...l, ownsData: false }).NODE_ENV).toBe('development');
+  });
+
   test('does not change the env it was given', () => {
     const base = { PATH: '/usr/bin' };
     childEnv(base, l);
