@@ -1,0 +1,136 @@
+# Test the PUBLISHED installers end to end, on clean machines, the way a person
+# would use them: download from the releases page, install, open, set up,
+# link WhatsApp (up to the QR code), Launch, quit, reopen, and update from the
+# previous version. scripts/e2e.js does the checking; each check prints a line.
+#
+# Run by hand from the Actions tab after publishing a release.
+
+name: Desktop installers (end to end)
+
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: 'Release to test, e.g. 2.11.7'
+        required: true
+      previous:
+        description: 'Older release to update from (blank to skip the update test)'
+        required: false
+        default: ''
+      releases_repo:
+        description: 'Where the installers are published'
+        required: false
+        default: 'Alishba431/rumi-desktop-releases'
+
+permissions:
+  contents: read
+
+env:
+  BASE: https://github.com/${{ inputs.releases_repo }}/releases/download
+
+jobs:
+  windows:
+    runs-on: windows-latest
+    timeout-minutes: 60
+    defaults:
+      run:
+        shell: pwsh
+    env:
+      E2E_SHOTS: ${{ github.workspace }}\shots
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: Download the installers from the releases page
+        run: |
+          Invoke-WebRequest "$env:BASE/v${{ inputs.version }}/Rumi-Setup-${{ inputs.version }}.exe" -OutFile new.exe
+          if ('${{ inputs.previous }}') { Invoke-WebRequest "$env:BASE/v${{ inputs.previous }}/Rumi-Setup-${{ inputs.previous }}.exe" -OutFile old.exe }
+          Get-ChildItem *.exe | Format-Table Name, Length
+
+      - name: Install (silent, per user, no admin)
+        run: |
+          $app = "$env:LOCALAPPDATA\Programs\Rumi\Rumi.exe"; "APP=$app" >> $env:GITHUB_ENV; $env:APP = $app
+          Start-Process .\new.exe -ArgumentList '/S' -Wait
+          if (!(Test-Path $env:APP)) { Get-ChildItem "$env:LOCALAPPDATA\Programs" -Recurse -Depth 1; throw "Rumi.exe not installed at $env:APP" }
+          Write-Host "installed: $env:APP"
+
+      - name: First start (wizard, WhatsApp QR, Launch, quit)
+        run: node scripts/e2e.js "$env:APP" fresh
+
+      - name: Second start (straight to the console, settings kept)
+        run: node scripts/e2e.js "$env:APP" reopen
+
+      - name: Update from the previous version
+        if: inputs.previous != ''
+        run: |
+          Start-Process "$env:LOCALAPPDATA\Programs\Rumi\Uninstall Rumi.exe" -ArgumentList '/S' -Wait
+          Start-Sleep 5
+          Remove-Item -Recurse -Force "$env:APPDATA\Rumi" -ErrorAction SilentlyContinue
+          Start-Process .\old.exe -ArgumentList '/S' -Wait
+          node scripts/e2e.js "$env:APP" setup
+          if ($LASTEXITCODE) { throw 'setting up the previous version failed' }
+          Start-Process .\new.exe -ArgumentList '/S' -Wait
+          node scripts/e2e.js "$env:APP" reopen
+          if ($LASTEXITCODE) { throw 'the update lost something' }
+
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: e2e-windows
+          path: |
+            shots
+            ~/AppData/Roaming/Rumi/logs
+          retention-days: 7
+
+  ubuntu:
+    # The oldest Ubuntu the .deb supports.
+    runs-on: ubuntu-22.04
+    timeout-minutes: 60
+    env:
+      APP: /opt/Rumi/rumi-desktop
+      E2E_SHOTS: ${{ github.workspace }}/shots
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: Download the installers from the releases page
+        run: |
+          curl -fsSL -o new.deb "$BASE/v${{ inputs.version }}/Rumi-${{ inputs.version }}-amd64.deb"
+          if [ -n '${{ inputs.previous }}' ]; then curl -fsSL -o old.deb "$BASE/v${{ inputs.previous }}/Rumi-${{ inputs.previous }}-amd64.deb"; fi
+          ls -la *.deb
+
+      - name: Install
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq xvfb ./new.deb
+          test -x "$APP" || { dpkg -L rumi-desktop | head -20; exit 1; }
+          grep -i '^Exec' /usr/share/applications/rumi-desktop.desktop
+
+      - name: First start (wizard, WhatsApp QR, Launch, quit)
+        run: xvfb-run -a node scripts/e2e.js "$APP" fresh
+
+      - name: Second start (straight to the console, settings kept)
+        run: xvfb-run -a node scripts/e2e.js "$APP" reopen
+
+      - name: Update from the previous version
+        if: inputs.previous != ''
+        run: |
+          sudo apt-get remove -y -qq rumi-desktop
+          rm -rf ~/.config/Rumi
+          sudo apt-get install -y -qq ./old.deb
+          xvfb-run -a node scripts/e2e.js "$APP" setup
+          sudo apt-get install -y -qq ./new.deb
+          xvfb-run -a node scripts/e2e.js "$APP" reopen
+
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: e2e-ubuntu
+          path: |
+            shots
+            ~/.config/Rumi/logs
+          retention-days: 7
