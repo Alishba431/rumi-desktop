@@ -1,0 +1,41 @@
+# Temporary: why the built-in Postgres will not initialise on Windows.
+name: diag windows db
+on: workflow_dispatch
+jobs:
+  diag:
+    runs-on: windows-latest
+    defaults:
+      run:
+        shell: pwsh
+    steps:
+      - name: Install Rumi 2.11.7
+        run: |
+          Invoke-WebRequest https://github.com/Alishba431/rumi-desktop-releases/releases/download/v2.11.7/Rumi-Setup-2.11.7.exe -OutFile new.exe
+          Start-Process .\new.exe -ArgumentList '/S' -Wait
+      - name: Who am I
+        run: |
+          whoami
+          whoami /groups | Select-String -Pattern 'Mandatory Label|Administrators'
+      - name: initdb directly
+        run: |
+          $bin = "$env:LOCALAPPDATA\Programs\Rumi\resources\rumi\node_modules\@embedded-postgres\windows-x64\native\bin"
+          Get-ChildItem $bin | Select-Object -First 30 Name
+          "secret" | Out-File -Encoding ascii "$env:TEMP\pw.txt"
+          & "$bin\initdb.exe" -D "$env:TEMP\pgdata" -U postgres --pwfile="$env:TEMP\pw.txt" -A scram-sha-256 --encoding=UTF8 --locale=C 2>&1
+          "initdb exit: $LASTEXITCODE"
+      - name: Rumi's starter with logs on
+        run: |
+          $rumi = "$env:LOCALAPPDATA\Programs\Rumi\resources\rumi"
+          $node = "$env:LOCALAPPDATA\Programs\Rumi\resources\vendor\node\node.exe"
+          $js = @"
+          import EmbeddedPostgres from 'embedded-postgres';
+          const pg = new EmbeddedPostgres({ databaseDir: process.env.TEMP + '\\pg2', port: 5499, user: 'postgres', password: 'x',
+            authMethod: 'scram-sha-256', persistent: false, initdbFlags: ['--encoding=UTF8', '--locale=C'],
+            onLog: (m) => console.log('[log]', String(m).trim()), onError: (e) => console.log('[err]', String(e).trim()) });
+          try { await pg.initialise(); console.log('initialised'); await pg.start(); console.log('started'); await pg.stop(); console.log('stopped'); }
+          catch (e) { console.log('FAILED', e, e && e.stack); process.exit(1); }
+          "@
+          Set-Content -Path "$rumi\diag-pg.mjs" -Value $js
+          Push-Location $rumi
+          & $node diag-pg.mjs 2>&1
+          "exit: $LASTEXITCODE"
