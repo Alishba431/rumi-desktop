@@ -56,32 +56,12 @@ jobs:
           if (!(Test-Path $env:APP)) { Get-ChildItem "$env:LOCALAPPDATA\Programs" -Recurse -Depth 1; throw "Rumi.exe not installed at $env:APP" }
           Write-Host "installed: $env:APP"
 
-      # The runner runs everything as a full administrator, and Postgres refuses
-      # to start like that. A person's PC opens apps from the Start menu without
-      # admin rights, so the test does the same: runas /trustlevel:0x20000
-      # (Windows' "Basic User", the admin group switched off).
-      - name: Write the non-admin runner
-        run: |
-          $node = (Get-Command node).Source
-          @"
-          param([string]`$Phase)
-          `$cmd = Join-Path `$PWD "run-`$Phase.cmd"
-          Set-Content `$cmd "@echo off`r`ncd /d `"`$PWD`"`r`nset E2E_SHOTS=$env:E2E_SHOTS`r`n`"$node`" scripts\e2e.js `"$env:APP`" `$Phase > e2e-`$Phase.log 2>&1`r`necho %errorlevel% > e2e-`$Phase.exit" -Encoding ascii
-          Remove-Item "e2e-`$Phase.exit" -ErrorAction SilentlyContinue
-          runas /trustlevel:0x20000 `$cmd
-          `$end = (Get-Date).AddMinutes(20)
-          while (!(Test-Path "e2e-`$Phase.exit") -and (Get-Date) -lt `$end) { Start-Sleep 5 }
-          Get-Content "e2e-`$Phase.log" -ErrorAction SilentlyContinue
-          if (!(Test-Path "e2e-`$Phase.exit")) { throw "`$Phase did not finish in 20 minutes" }
-          `$code = [int](Get-Content "e2e-`$Phase.exit").Trim()
-          if (`$code) { throw "`$Phase failed (exit `$code)" }
-          "@ | Set-Content e2e-limited.ps1
-
+      # Without admin rights, as a Start-menu launch is (see the script).
       - name: First start (wizard, WhatsApp QR, Launch, quit)
-        run: ./e2e-limited.ps1 fresh
+        run: ./scripts/e2e-limited.ps1 -Phase fresh
 
       - name: Second start (straight to the console, settings kept)
-        run: ./e2e-limited.ps1 reopen
+        run: ./scripts/e2e-limited.ps1 -Phase reopen
 
       - name: Update from the previous version
         if: inputs.previous != ''
@@ -90,9 +70,9 @@ jobs:
           Start-Sleep 5
           Remove-Item -Recurse -Force "$env:APPDATA\Rumi" -ErrorAction SilentlyContinue
           Start-Process .\old.exe -ArgumentList '/S' -Wait
-          ./e2e-limited.ps1 setup
+          ./scripts/e2e-limited.ps1 -Phase setup
           Start-Process .\new.exe -ArgumentList '/S' -Wait
-          ./e2e-limited.ps1 reopen
+          ./scripts/e2e-limited.ps1 -Phase reopen
 
       - if: always()
         run: Copy-Item -Recurse "$env:APPDATA\Rumi\logs" logs -ErrorAction SilentlyContinue
