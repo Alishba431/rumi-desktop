@@ -76,12 +76,14 @@ jobs:
           if ($LASTEXITCODE) { throw 'the update lost something' }
 
       - if: always()
+        run: Copy-Item -Recurse "$env:APPDATA\Rumi\logs" logs -ErrorAction SilentlyContinue
+      - if: always()
         uses: actions/upload-artifact@v4
         with:
           name: e2e-windows
           path: |
             shots
-            ~/AppData/Roaming/Rumi/logs
+            logs
           retention-days: 7
 
   ubuntu:
@@ -127,10 +129,12 @@ jobs:
           xvfb-run -a node scripts/e2e.js "$APP" reopen
 
       - if: always()
+        run: cp -r ~/.config/Rumi/logs logs || true
+      - if: always()
         uses: actions/upload-artifact@v4
         with:
           name: e2e-ubuntu
           path: |
             shots
-            ~/.config/Rumi/logs
+            logs
           retention-days: 7

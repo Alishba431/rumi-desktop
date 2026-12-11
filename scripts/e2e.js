@@ -108,7 +108,10 @@ function logText(name) {
 
 let app;
 function startApp() {
-  app = spawn(binary, [`--remote-debugging-port=${CDP_PORT}`], { stdio: ['ignore', 'pipe', 'pipe'] });
+  // E2E_APP_ARGS: extra switches, e.g. --no-sandbox for an unpacked .deb whose
+  // chrome-sandbox was not made setuid by dpkg.
+  const extra = (process.env.E2E_APP_ARGS || '').split(' ').filter(Boolean);
+  app = spawn(binary, [`--remote-debugging-port=${CDP_PORT}`, ...extra], { stdio: ['ignore', 'pipe', 'pipe'] });
   app.stdout.on('data', (d) => process.stdout.write(`  [app] ${d}`));
   app.stderr.on('data', (d) => process.stdout.write(`  [app] ${d}`));
   app.exited = new Promise((resolve) => app.on('exit', resolve));
@@ -219,14 +222,24 @@ async function main() {
     ok(`window shows the setup wizard (${wizard})`);
     await sleep(3000);
     const text = String(await evaluate(page, 'document.body.innerText'));
-    check(/Optional abilities/.test(text), 'wizard page renders its cards');
+    check(/Rumi is asleep/.test(text) && /Wake Rumi/.test(text), 'wizard page renders (Rumi is asleep, Wake Rumi)');
+    // Wake Rumi unlocks once Brain and Voice are on, and Voice needs a phone to
+    // scan the QR, which a test machine does not have.
+    check(await evaluate(page, "document.getElementById('launch').disabled") === true,
+      'Wake Rumi stays locked until WhatsApp is linked');
     await screenshot(page, `${phase}-wizard`);
     check(/Ready to accept connections|Address already in use/.test(logText('redis')), 'bundled Redis started');
 
     await wizardChecks(wizard, { pairing: phase === 'fresh' });
 
+    // The call Wake Rumi makes. Then, as the page does, wait for Rumi to answer
+    // and open the console (the page's "Open the console" button).
     const launch = await fetch(`${wizard}/api/launch`, { method: 'POST', headers: HEADER }).then((r) => r.json());
-    check(launch.ok === true, 'Launch is accepted', JSON.stringify(launch));
+    check(launch.ok === true && Number.isInteger(launch.port), 'Launch starts Rumi', JSON.stringify(launch));
+    const started = Date.now();
+    await until('Rumi to answer /health', () => fetch(`http://127.0.0.1:${launch.port}/health`).then((r) => r.status === 200), 300000);
+    ok(`Rumi answers after Launch (${Math.round((Date.now() - started) / 1000)}s)`);
+    await evaluate(page, `location.href = 'http://127.0.0.1:${launch.port}/console'`);
   }
 
   // fresh/setup after Launch, and every later start: the console in the window.
@@ -240,6 +253,8 @@ async function main() {
   check(health === 200, 'Rumi answers /health', String(health));
   await sleep(5000);
   await screenshot(consolePage, `${phase}-console`);
+  const consoleText = String(await evaluate(consolePage, 'document.body.innerText'));
+  check(consoleText.trim().length > 50 && !/Cannot GET|Internal server error/i.test(consoleText), 'console page renders');
 
   check(fs.existsSync(path.join(userData, '.env')), 'settings are kept in the user folder');
   check(/e2e-soniox-placeholder/.test(readEnv()), 'settings saved in the wizard are still there');
